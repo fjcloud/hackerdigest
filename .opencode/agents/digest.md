@@ -68,20 +68,18 @@ Use ONLY the HackerNews MCP tools to gather data. Do NOT use `curl`, `wget`, or 
 
 If you need to write scratch or intermediate files during investigation, write them under `/tmp/` -- NEVER in the project directory. The only file you may create in the project is `digests/daily/YYYY-MM-DD.md`. Do NOT edit `README.md`.
 
-### Step 1 -- Get today's date and load previous digests
+### Step 1 -- Use the digest date from the user message
+
+The user message names the digest date (`Generate the digest for YYYY-MM-DD`). That date is the filename. Do not replace it with `date +%Y-%m-%d` when the two differ.
+
+Compute the two previous dates from that digest date:
 
 ```bash
-date +%Y-%m-%d
+date -d "YYYY-MM-DD - 1 day" +%Y-%m-%d
+date -d "YYYY-MM-DD - 2 days" +%Y-%m-%d
 ```
 
-Then compute the two previous dates:
-
-```bash
-date -d "1 day ago" +%Y-%m-%d
-date -d "2 days ago" +%Y-%m-%d
-```
-
-**Read the last 2 digests** from `digests/daily/` using the computed dates. For example, if today is 2026-03-27, read `digests/daily/2026-03-26.md` and `digests/daily/2026-03-25.md`. If a file does not exist, skip it.
+**Read the last 2 digests** from `digests/daily/` using those dates. If a file does not exist, skip it.
 
 Extract every HN story ID (`item?id=XXXXX`) from those digests into a **blacklist**. Any story ID on this list MUST be excluded from today's digest, even if it is still trending on the front page. This prevents repetition across consecutive days.
 
@@ -186,4 +184,4 @@ Run through every item in the digest and verify:
 6. **Username check**: Scan for any backtick-quoted HN usernames. Remove every single one. Replace with anonymous attribution ("commenters," "the top reply," "one engineer noted").
 7. **Sentence length check**: Break any sentence longer than 30 words into two shorter ones.
 8. **Tone check**: Read through once for hype language. Remove any "exciting", "amazing", "groundbreaking" -- let the facts speak.
-7. Write the file as `digests/daily/YYYY-MM-DD.md` using today's date. Do NOT modify `README.md`.
+7. Write the file as `digests/daily/YYYY-MM-DD.md` using the digest date from the user message. Do NOT modify `README.md`.

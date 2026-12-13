@@ -2,11 +2,16 @@ name: Daily Digest
 
 on:
   schedule:
-    # GitHub starts these many hours late. Midnight UTC still lands
-    # in the Paris morning. The later run is a catch-up and skips
-    # when today's file is already there.
-    - cron: '0 0 * * *'
-    - cron: '0 5 * * *'
+    # GitHub starts scheduled runs about 12-15 hours late. The first
+    # slot is the previous evening so the delayed start still falls
+    # on the Paris morning. Later slots are catch-ups and skip when
+    # that morning's file already exists.
+    - cron: '0 16 * * *'
+    - cron: '0 19 * * *'
+    - cron: '0 22 * * *'
+    - cron: '0 1 * * *'
+    - cron: '0 4 * * *'
+    - cron: '0 7 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,12 +33,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve digest date
+        id: when
+        run: |
+          # An evening run is the next morning's edition. A start after
+          # midnight is already that morning, so the UTC date is correct.
+          HOUR=$(date -u +%H)
+          if [ "$HOUR" -ge 16 ]; then
+            DIGEST_DATE=$(date -u -d 'tomorrow' +%Y-%m-%d)
+          else
+            DIGEST_DATE=$(date -u +%Y-%m-%d)
+          fi
+          echo "date=${DIGEST_DATE}" >> "$GITHUB_OUTPUT"
+          echo "::notice::Digest date ${DIGEST_DATE} (UTC hour ${HOUR})"
+
       - name: Check for existing digest
         id: check
         run: |
-          TODAY=$(date +%Y-%m-%d)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "digests/daily/${TODAY}.md" ]; then
-            echo "::notice::Digest for ${TODAY} already exists, skipping"
+          DIGEST_DATE="${{ steps.when.outputs.date }}"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "digests/daily/${DIGEST_DATE}.md" ]; then
+            echo "::notice::Digest for ${DIGEST_DATE} already exists, skipping"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -48,17 +67,17 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          TODAY=$(date +%Y-%m-%d)
+          DIGEST_DATE="${{ steps.when.outputs.date }}"
           for attempt in 1 2; do
-            echo "::notice::OpenCode attempt ${attempt}"
-            timeout 12m opencode run --agent digest "Generate today's digest" || echo "::warning::opencode exited with code $?"
-            if [ -f "digests/daily/${TODAY}.md" ]; then
+            echo "::notice::OpenCode attempt ${attempt} for ${DIGEST_DATE}"
+            timeout 12m opencode run --agent digest "Generate the digest for ${DIGEST_DATE}. The file must be digests/daily/${DIGEST_DATE}.md. Use ${DIGEST_DATE} as the digest date even if the clock says another day." || echo "::warning::opencode exited with code $?"
+            if [ -f "digests/daily/${DIGEST_DATE}.md" ]; then
               echo "::notice::Digest created on attempt ${attempt}"
               exit 0
             fi
             sleep 20
           done
-          echo "::error::Digest file digests/daily/${TODAY}.md was not created"
+          echo "::error::Digest file digests/daily/${DIGEST_DATE}.md was not created"
           exit 1
 
       - name: Upload digest artifact (dry run)
@@ -85,7 +104,7 @@ jobs:
           if git diff --cached --quiet; then
             exit 0
           fi
-          git commit -m "daily digest: $(date +%Y-%m-%d)"
+          git commit -m "daily digest: ${{ steps.when.outputs.date }}"
           for attempt in 1 2 3; do
             git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
             echo "::warning::Push attempt ${attempt} failed"

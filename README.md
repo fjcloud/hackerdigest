@@ -6,7 +6,7 @@ Built for engineers and technical readers who want signal without noise.
 
 ## Digests
 
-Generated every morning, Paris time.
+Generated for each morning, Paris time. The job is scheduled the evening before, because GitHub starts cron runs many hours late.
 
 Browse all digests: [digests/daily/](digests/daily/) or on the web at [news.msl.cloud](https://news.msl.cloud)
 
