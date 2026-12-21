@@ -1,18 +1,27 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+  "model": "openrouter/z-ai/glm-5.3:free",
   "provider": {
     "openrouter": {
       "options": {
         "apiKey": "{env:OPENROUTER_API_KEY}"
       },
       "models": {
-        "nvidia/nemotron-3-ultra-550b-a55b:free": {
-          "name": "Nemotron 3 Ultra (free)",
-          "limit": {
-            "context": 1000000,
-            "output": 32000
-          }
+        "z-ai/glm-5.3:free": {
+          "name": "GLM 5.3 (free)",
+          "limit": { "context": 200000, "output": 32000 }
+        },
+        "nvidia/nemotron-3.5-lightning:free": {
+          "name": "Nemotron 3.5 Lightning (free)",
+          "limit": { "context": 1000000, "output": 32000 }
+        },
+        "google/gemma-4-31b-it:free": {
+          "name": "Gemma 4 31B (free)",
+          "limit": { "context": 262144, "output": 16000 }
+        },
+        "openrouter/free": {
+          "name": "OpenRouter free router",
+          "limit": { "context": 200000, "output": 16000 }
         }
       }
     }

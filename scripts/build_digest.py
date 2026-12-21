@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -23,7 +24,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HN = "https://hacker-news.firebaseio.com/v0"
-TODAY = datetime.now(timezone.utc).date()
+
+
+def publication_date():
+    raw = os.environ.get("DIGEST_DATE", "").strip()
+    if raw:
+        return datetime.strptime(raw, "%Y-%m-%d").date()
+    return datetime.now(timezone.utc).date()
+
+
+TODAY = publication_date()
 OUT = ROOT / "digests" / "daily" / f"{TODAY.isoformat()}.md"
 ID_RE = re.compile(r"item\?id=(\d+)")
 TAG_RE = re.compile(r"<[^>]+>")

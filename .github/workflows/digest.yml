@@ -26,7 +26,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: write
       issues: write
@@ -68,17 +68,29 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           DIGEST_DATE="${{ steps.when.outputs.date }}"
-          for attempt in 1 2; do
-            echo "::notice::OpenCode attempt ${attempt} for ${DIGEST_DATE}"
-            timeout 12m opencode run --agent digest "Generate the digest for ${DIGEST_DATE}. The file must be digests/daily/${DIGEST_DATE}.md. Use ${DIGEST_DATE} as the digest date even if the clock says another day." || echo "::warning::opencode exited with code $?"
+          PROMPT="Generate the digest for ${DIGEST_DATE}. The file must be digests/daily/${DIGEST_DATE}.md. Use ${DIGEST_DATE} as the digest date even if the clock says another day."
+          # Free OpenRouter models get pulled or rate-limited without notice.
+          # Try a few, then write the page directly so the day is not empty.
+          MODELS=(
+            openrouter/z-ai/glm-5.3:free
+            openrouter/nvidia/nemotron-3.5-lightning:free
+            openrouter/google/gemma-4-31b-it:free
+            openrouter/openrouter/free
+          )
+          for model in "${MODELS[@]}"; do
+            echo "::notice::OpenCode ${model} for ${DIGEST_DATE}"
+            timeout 8m opencode run --model "$model" --agent digest "$PROMPT" || echo "::warning::${model} exited with code $?"
             if [ -f "digests/daily/${DIGEST_DATE}.md" ]; then
-              echo "::notice::Digest created on attempt ${attempt}"
+              echo "::notice::Digest created with ${model}"
               exit 0
             fi
-            sleep 20
           done
-          echo "::error::Digest file digests/daily/${DIGEST_DATE}.md was not created"
-          exit 1
+          echo "::warning::OpenCode models failed, using the direct generator"
+          DIGEST_DATE="${DIGEST_DATE}" python3 scripts/build_digest.py
+          if [ ! -f "digests/daily/${DIGEST_DATE}.md" ]; then
+            echo "::error::Digest file digests/daily/${DIGEST_DATE}.md was not created"
+            exit 1
+          fi
 
       - name: Upload digest artifact (dry run)
         if: steps.check.outputs.skip != 'true' && inputs.dry_run == true
